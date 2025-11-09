@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from langchain_core.language_models.chat_models import SimpleChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.messages.ai import UsageMetadata
+from opentelemetry import metrics
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.langchain import LangchainInstrumentor
 
@@ -24,6 +25,19 @@ patched_configure_azure_monitor(
 
 logger = getLogger("container_apps_logger")
 logger.setLevel(INFO)
+
+meter = metrics.get_meter_provider().get_meter("llm.io.meter")
+
+llm_input_token_usage = meter.create_histogram(
+    "llm.input.token.usage",
+    description="Input token usage per LLM invocation",
+    unit="1",
+)
+llm_output_token_usage = meter.create_histogram(
+    "llm.output.token.usage",
+    description="Output token usage per LLM invocation",
+    unit="1",
+)
 
 user_id_poll = [str(uuid.uuid4()) for _ in range(10)]
 app = FastAPI(
@@ -51,8 +65,22 @@ async def root(
     model_message: AIMessage = await llm.ainvoke()
     metadata: UsageMetadata = model_message.usage_metadata
     if metadata:
+        metric_attributes = {
+            "user_id": user_id,
+        }
+        input_tokens = metadata["input_tokens"]
+        output_tokens = metadata["output_tokens"]
+
+        llm_input_token_usage.record(
+            input_tokens,
+            metric_attributes,
+        )
+        llm_output_token_usage.record(
+            output_tokens,
+            metric_attributes,
+        )
         logger.info(
-            f"user id: {user_id}, input tokens: {metadata.get('input_tokens', 0)}, output tokens: {metadata.get('output_tokens', 0)}"
+            f"user id: {user_id}, input tokens: {input_tokens}, output tokens: {output_tokens}"
         )
     return JSONResponse(
         content={
