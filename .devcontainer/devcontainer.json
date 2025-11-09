@@ -1,0 +1,55 @@
+{
+  "name": "container_apps_monitoring",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "runArgs": [
+    "--name",
+    "container_apps_monitoring"
+  ],
+  "mounts": [
+    "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached"
+  ],
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.testing.pytestArgs": [
+          "-v",
+          "--rootdir=./src/tests",
+          "-k",
+          "tests",
+          "--import-mode=importlib",
+          "--no-cov"
+        ],
+        "python.testing.unittestEnabled": false,
+        "python.testing.pytestEnabled": true,
+        "python.testing.nosetestsEnabled": false,
+        "python.testing.autoTestDiscoverOnSaveEnabled": true,
+        "[python]": {
+          "editor.defaultFormatter": "ms-python.black-formatter",
+          "editor.formatOnSave": true,
+          "editor.codeActionsOnSave": {
+            "source.organizeImports": "explicit",
+            "source.sortImports": "explicit"
+          }
+        },
+        "isort.args": [
+          "--profile",
+          "black"
+        ]
+      },
+      "extensions": [
+        "ms-python.python@2024.22.2",
+        "njpwerner.autodocstring@0.6.1",
+        "ms-python.black-formatter@2024.4.0",
+        "ms-python.isort@2023.10.1",
+        "ms-azuretools.vscode-bicep@0.38.33"
+      ]
+    }
+  },
+  "containerEnv": {
+    "PYARROW_IGNORE_TIMEZONE": "1"
+  },
+  "postCreateCommand": "bash .devcontainer/post_create.sh"
+}

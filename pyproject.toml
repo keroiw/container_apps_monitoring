@@ -1,0 +1,97 @@
+[tool.poetry]
+name = "monitoring_container_apps"
+version = "2025.06.20"
+description = "Azure Monitoring Container Apps Example"
+authors = ["Błażej Wiórek"]
+readme = "README.md"
+exclude = ["src/tests"]
+packages = [{ include = "src" }]
+
+
+[tool.poetry.dependencies]
+python = "^3.12"
+fastapi = "^0.115.12"
+uvicorn = "^0.34.2"
+python-multipart = "^0.0.20"
+langchain = "^0.3.24"
+langchain-core = "^0.3.55"
+azure-core = "^1.33.0"
+azure-ai-projects = "^1.0.0b10"
+azure-ai-inference = "^1.0.0b9"
+azure-identity = "^1.21.0"
+faiss-cpu = "^1.11.0"
+langchain-openai = "^0.3.14"
+langchain-community = "^0.3.22"
+langchain-text-splitters = "^0.3.8"
+tiktoken = "^0.9.0"
+langgraph = "^0.3.34"
+psycopg = {extras = ["binary", "pool"], version = "^3.2.9"}
+langgraph-checkpoint-postgres = "^2.0.21"
+unstructured = {extras = ["md"], version = "^0.17.2"}
+nltk = "^3.9.1"
+azure-monitor-opentelemetry = "^1.8.1"
+opentelemetry-instrumentation-langchain = "^0.47.5"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.5"
+pylint = "^3.3.6"
+black = "^25.1.0"
+pre-commit = "^4.2.0"
+flake8 = "^7.2.0"
+
+[tool.pylint.main]
+recursive = "y"
+jobs = 0
+fail-under = 5
+reports = "y"
+output-format = "parseable"
+errors-only = "y"
+
+[tool.flake8]
+count = true
+show-source = true
+statistics = true
+max-line-length = 88
+extend-ignore = ["E203","E402","F401","D100","D101","D102","D103","D104","D105","D106","D107","D200"]
+docstring-convention = "google"
+select = ["E9", "F63", "F7", "F82"]
+per-file-ignores = ["**/tests/:D100","D101","D102","D103","D104","D105","D106","D107"]
+exclude = ["notebooks/**/**", ".github", "*.md", "*.ipynb"]
+
+[tool.nbqa.exclude]
+flake8 = "src/*.ipynb"
+
+[tool.coverage.run]
+branch = true
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    # Have to re-enable the standard pragma
+    "pragma: no cover",
+
+    # Don't complain about missing debug-only code:
+    "def __repr__",
+    "if self.debug:",
+    "if debug:",
+    "if DEBUG:",
+
+    # Don't complain if tests don't hit defensive assertion code:
+    "raise AssertionError",
+    "raise NotImplementedError",
+
+    # Don't complain if non-runnable code isn't run:
+    "if 0:",
+    "if False:",
+    "if __name__ == .__main__.:"
+    ]
+ignore_errors = true
+
+
+[tool.pytest.ini_options]
+addopts = "--cov=src --cov-report term-missing --no-cov-on-fail --cov-report=xml --junitxml=testresults.xml"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
