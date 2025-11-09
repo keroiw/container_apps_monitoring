@@ -30,10 +30,10 @@ export RESOURCE_GROUP="<your resource group>"
 
 # Build the image from the repository root
 cd <project root>
-docker build -f app/Dockerfile -t $ACR_URL:$ACR_TAG .
+docker build -f app/Dockerfile -t $ACR_URL/container-apps-monitoring:$ACR_TAG .
 
 # Push the image to ACR
-docker push $ACR_URL:$ACR_TAG
+docker push $ACR_URL/container-apps-monitoring:$ACR_TAG
 
 # Deploy the infrastructure
 az deployment group create \
@@ -51,5 +51,5 @@ export ACR_TAG="<new ACR TAG>"
 az containerapp update \
   --name ca-monitoring-app \
   --resource-group $RESOURCE_GROUP \
-  --image $ACR_URL:$ACR_TAG
+  --image $ACR_URL/container-apps-monitoring:$ACR_TAG
 ```
