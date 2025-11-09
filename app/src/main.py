@@ -1,7 +1,7 @@
 import os
 import random
 import uuid
-from logging import getLogger
+from logging import INFO, getLogger
 from typing import Annotated
 
 from azure.monitor.opentelemetry import configure_azure_monitor
@@ -24,6 +24,7 @@ configure_azure_monitor(
 )
 
 logger = getLogger("container_apps_logger")
+logger.setLevel(INFO)
 
 user_id_poll = [str(uuid.uuid4()) for _ in range(10)]
 app = FastAPI(
