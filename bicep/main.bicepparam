@@ -10,7 +10,7 @@ param maxReplicas = 3
 param targetPort = 80
 param allowedIpAddress = readEnvironmentVariable('ALLOWED_IP_ADDRESS')
 param acrLoginServer = readEnvironmentVariable('ACR_URL')
-param containerImage = '${readEnvironmentVariable('ACR_URL')}/monitoring-app:${readEnvironmentVariable('ACR_TAG')}'
+param containerImage = '${readEnvironmentVariable('ACR_URL')}/container-apps-monitoring:${readEnvironmentVariable('ACR_TAG')}'
 param acrUsername = readEnvironmentVariable('ACR_USERNAME')
 param acrPassword = readEnvironmentVariable('ACR_PASSWORD')
 
