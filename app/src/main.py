@@ -4,8 +4,6 @@ import uuid
 from logging import INFO, getLogger
 from typing import Annotated
 
-from azure.monitor.opentelemetry import configure_azure_monitor
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from langchain_core.language_models.chat_models import SimpleChatModel
@@ -14,11 +12,12 @@ from langchain_core.messages.ai import UsageMetadata
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.langchain import LangchainInstrumentor
 
+from .az_monitor_metric_exporter import patched_configure_azure_monitor
 from .llm import MockLLM
 
-load_dotenv("/app/src/.env")
+os.environ["APPLICATIONINSIGHTS_METRIC_NAMESPACE_OPT_IN"] = "true"
 
-configure_azure_monitor(
+patched_configure_azure_monitor(
     connection_string=os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING"),
     logger_name="container_apps_logger",
 )
