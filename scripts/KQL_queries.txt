@@ -1,0 +1,87 @@
+# Active Users & Basic Users Telemetry
+
+let timeRange = ago(24h);
+let activeUsers = customMetrics
+    | where timestamp >= timeRange
+    | extend user_id = tostring(customDimensions.user_id)
+    | where isnotempty(user_id)
+    | summarize by user_id
+    | count;
+let numberOfRequests = requests
+    | where timestamp >= timeRange
+    | where name == "GET /"
+    | summarize n_requests = count();
+let requestDurationP95 = requests
+    | where timestamp >= timeRange
+    | where name == "GET /"
+    | summarize p95_duration = percentile(duration, 95) / 1000;
+let inputTokensP95 = customMetrics
+    | where timestamp >= timeRange
+    | where name == "llm.input.token.usage"
+    | extend user_id = tostring(customDimensions.user_id)
+    | summarize p95_input_tokens = percentile(valueSum, 95);
+
+activeUsers
+| extend metric = "Active Users", value = todouble(Count), order = 1
+| project metric, value, order
+| union (
+    numberOfRequests
+    | extend metric = "# Requests", value = todouble(n_requests), order = 2
+    | project metric, value, order
+)
+| union (
+    requestDurationP95
+    | extend metric = "95thP Duration [s]", value = p95_duration, order = 3
+    | project metric, value, order
+)
+| union (
+    inputTokensP95
+    | extend metric = "95thP Input Tokens", value = p95_input_tokens, order = 4
+    | project metric, value, order
+)
+| order by order asc
+| project metric, value
+
+# Number Of Active Requests Per Container
+
+let timeRange = ago(24h);
+customMetrics
+| where timestamp >= timeRange
+| where name == "http.server.active_requests"
+| extend container_id = extract(@"-([^-]+)$", 1, cloud_RoleInstance)
+| project timestamp, container_id, value
+| summarize max_active_requests = max(value) by bin(timestamp, 5m), container_id
+| render timechart
+
+# The Most & The Least Active Users
+
+let timeRange = ago(7d);
+let userActivity = traces
+    | where timestamp >= timeRange
+    | where message contains "user id:" and message contains "input tokens:" and message contains "output tokens:"
+    | extend user_id = extract(@"user id: ([a-f0-9\-]+)", 1, message)
+    | extend input_tokens = toint(extract(@"input tokens: (\d+)", 1, message))
+    | extend output_tokens = toint(extract(@"output tokens: (\d+)", 1, message))
+    | where isnotempty(user_id)
+    | summarize 
+        NumberOfRequests = count(),
+        SumOfInputTokens = sum(input_tokens),
+        SumOfOutputTokens = sum(output_tokens),
+        LastInteractionDate = max(timestamp)
+        by user_id
+    | project 
+        UserID = user_id,
+        NumberOfRequests,
+        SumOfInputTokens,
+        SumOfOutputTokens,
+        LastInteractionDate;
+let topUsers = userActivity
+    | top 5 by NumberOfRequests desc
+    | extend Category = "Most Active";
+let bottomUsers = userActivity
+    | top 5 by NumberOfRequests asc
+    | extend Category = "Least Active";
+topUsers
+| union bottomUsers
+| order by Category desc, NumberOfRequests desc
+| project Category, UserID, NumberOfRequests, SumOfInputTokens, SumOfOutputTokens, LastInteractionDate
